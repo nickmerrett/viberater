@@ -5,8 +5,8 @@
 #   runtime - nginx serving the built assets
 #
 # Node 22: matches the backend image (node:20 is EOL). Alpine stays for the
-# frontend - the runtime is nginx:alpine and there is no glibc-only native
-# dependency here.
+# frontend - the runtime is nginx, and there is no glibc-only native dependency
+# here.
 
 # ---- base -------------------------------------------------------------------
 FROM docker.io/node:22-alpine AS base
@@ -45,7 +45,14 @@ RUN npm run build
 
 # ---- runtime ----------------------------------------------------------------
 # Production stage - OpenShift compatible
-FROM docker.io/nginx:alpine
+#
+# Pinned to a dated tag, not `nginx:alpine`. A floating base means this image
+# silently inherits whatever upstream happens to be serving at build time: a bad
+# base arrives as a CVE finding with no diff to review, and a good one cannot be
+# pointed at. `1.31.10-alpine3.24` names both the nginx version and the Alpine
+# release; Alpine patch releases still flow into it, so only a change of base line
+# needs a human.
+FROM docker.io/nginx:1.31.10-alpine3.24
 
 # Copy built app from the build stage
 COPY --from=build /app/dist /usr/share/nginx/html
